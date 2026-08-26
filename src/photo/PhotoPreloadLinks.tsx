@@ -6,12 +6,12 @@ import {
   NextImageSize,
 } from '@/platforms/next-image';
 
-// Match next/image srcset sizes (imageSizes + deviceSizes).
-// next.config.ts defines imageSizes: [200]; default deviceSizes
-// are [640, 750, 828, 1080, 1200, 1920, 2048, 3840].
-const PRELOAD_SIZES: NextImageSize[] = [
-  200, 640, 750, 828, 1080, 1200, 1920, 2048, 3840,
-];
+// Subset of next/image srcset sizes chosen for grid layouts.
+// 4 cols @ >=1280px (25vw) at 3x DPI ≈ 1920px — these three sizes
+// cover every realistic viewport/DPR combo while keeping preload
+// payload small. (Full next/image srcset is 9 sizes: 200, 640, 750,
+// 828, 1080, 1200, 1920, 2048, 3840.)
+const PRELOAD_SIZES: NextImageSize[] = [640, 1080, 1920];
 
 // Typical grid layout: 4 cols @ >=1280px (25vw), 3 cols @ >=1024px
 // (33vw), 2 cols @ >=640px (50vw), 1 col otherwise.
@@ -21,7 +21,10 @@ const PRELOAD_IMAGESIZES =
   ' (min-width: 640px) 50vw,' +
   ' 100vw';
 
-const PHOTO_PRELOAD_LIMIT = 4;
+// LCP candidate + one backup. Going beyond this trades meaningful
+// preload bandwidth for diminishing returns (extra tiles aren't in
+// the initial viewport anyway).
+const PHOTO_PRELOAD_LIMIT = 2;
 
 const buildPhotoSrcSet = (photoUrl: string) =>
   PRELOAD_SIZES
