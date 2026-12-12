@@ -6,14 +6,12 @@ import { RevalidatePhoto } from './InfinitePhotoScroll';
 export default function PhotosLarge({
   photos,
   animate = true,
-  prefetchFirstPhotoLinks,
   onLastPhotoVisible,
   revalidatePhoto,
   showStorageCheck,
 }: {
   photos: Photo[]
   animate?: boolean
-  prefetchFirstPhotoLinks?: boolean
   onLastPhotoVisible?: () => void
   revalidatePhoto?: RevalidatePhoto
   showStorageCheck?: boolean
@@ -31,7 +29,13 @@ export default function PhotosLarge({
           key={photo.id}
           photo={photo}
           priority={index <= 1}
-          prefetchRelatedLinks={prefetchFirstPhotoLinks && index === 0}
+          // Never prefetch camera/lens/recipe/tag links on the /full feed.
+          // PhotoLarge defaults this to true, and the old expression
+          // (`prefetchFirstPhotoLinks && index === 0`) evaluated to
+          // undefined whenever the prop was omitted — falling back to
+          // true for every photo. With ~24 photos per batch that fired
+          // 80+ RSC prefetches per first paint.
+          prefetchRelatedLinks={false}
           revalidatePhoto={revalidatePhoto}
           shouldZoomOnFKeydown={false}
           onVisible={index === photos.length - 1
