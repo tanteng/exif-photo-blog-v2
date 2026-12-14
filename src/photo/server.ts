@@ -35,7 +35,12 @@ import { getColorFieldsForPhotoForm } from './color/server';
 import exifr from 'exifr';
 import { getCompatibleExifValue } from '@/utility/exif';
 
-const IMAGE_WIDTH_BLUR = 200;
+// Blur placeholders are inlined into every Next.js RSC navigation payload
+// (photo detail pages serialize ~27 Photo objects, each carrying blurData).
+// Keep them tiny: ~16px wide is enough for a blurred placeholder, and
+// withMetadata() must stay OFF — embedding EXIF inflated each placeholder
+// from ~0.4KB to ~27KB. See 2026-12-14 perf investigation.
+const IMAGE_WIDTH_BLUR = 16;
 const IMAGE_WIDTH_DEFAULT = 200;
 
 export const FETCH_TIMEOUT_MS = 20000;
@@ -170,12 +175,15 @@ export const extractImageDataFromBlobPath = async (
 const generateBase64 = async (
   image: ArrayBuffer,
   middleware?: (sharp: Sharp) => Sharp,
-) => 
-  (middleware ? middleware(sharp(image)) : sharp(image))
-    .withMetadata()
-    .toFormat('jpeg', { quality: IMAGE_QUALITY_DEFAULT })
+  quality = IMAGE_QUALITY_DEFAULT,
+  withMetadata = true,
+) => {
+  const pipeline = middleware ? middleware(sharp(image)) : sharp(image);
+  return (withMetadata ? pipeline.withMetadata() : pipeline)
+    .toFormat('jpeg', { quality })
     .toBuffer()
     .then(data => `data:image/jpeg;base64,${data.toString('base64')}`);
+};
 
 const resizeImage = async (
   image: ArrayBuffer,
@@ -185,11 +193,17 @@ const resizeImage = async (
     .resize(width),
   );
 
-const blurImage = async (image: ArrayBuffer) => 
-  generateBase64(image, sharp => sharp
-    .resize(IMAGE_WIDTH_BLUR)
-    .modulate({ saturation: 1.15 })
-    .blur(4),
+const blurImage = async (image: ArrayBuffer) =>
+  generateBase64(
+    image,
+    sharp => sharp
+      .resize(IMAGE_WIDTH_BLUR)
+      .modulate({ saturation: 1.15 })
+      .blur(1),
+    // Low quality is fine for an image that is blurred and immediately
+    // replaced by the real photo. Crucially, strip EXIF (was ~20KB/image).
+    35,
+    false,
   );
 
 export const getImageBase64FromUrl = async (url: string) => 

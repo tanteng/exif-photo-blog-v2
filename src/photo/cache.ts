@@ -20,7 +20,7 @@ import {
   getPhotosInNeedOfUpdateCount,
 } from '@/photo/query';
 import { PhotoQueryOptions } from '@/db';
-import { parseCachedPhotoDates, parseCachedPhotosDates } from '@/photo';
+import { Photo, parseCachedPhotoDates, parseCachedPhotosDates } from '@/photo';
 import { createCameraKey } from '@/camera';
 import {
   PATH_ADMIN,
@@ -150,9 +150,15 @@ export const getPhotosNearIdCached = (
   const [photoId, { limit }] = args;
   const photo = photos.find(({ id }) => id === photoId);
   const isPhotoFirst = photos.findIndex(p => p.id === photoId) === 0;
+  // `photos` is used for prev/next navigation + counts only — it never
+  // renders an image. Strip blurData so the ~14 navigation Photo objects
+  // don't get serialized into the RSC payload (they were shipping a
+  // base64 JPEG each). Keep blurData on `photo` (hero image) and
+  // `photosGrid` (bottom grid), which do render blurred placeholders.
+  const stripBlurData = ({ blurData: _blurData, ...photoRest }: Photo) => photoRest;
   return {
     photo: photo ? parseCachedPhotoDates(photo) : undefined,
-    photos: parseCachedPhotosDates(photos),
+    photos: parseCachedPhotosDates(photos).map(stripBlurData),
     ...limit && {
       photosGrid: photos.slice(
         isPhotoFirst ? 1 : 2,
