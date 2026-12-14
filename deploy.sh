@@ -1,6 +1,13 @@
 #!/bin/bash
 set -e
 
+# SSH 断连不应中断部署。sshd 会在连接断开时向会话前台进程组发 SIGHUP；
+# 输出管道（tail/log 消费者）消失还会触发 SIGPIPE。两者都忽略，避免 deploy
+# 在 build/swap/pm2 reload 中途死掉留下半截图。
+# 被忽略的信号会由 exec 的子进程继承，因此 pnpm build / pm2 同样受保护。
+trap '' HUP
+trap '' PIPE
+
 PROJECT_DIR=/opt/exif-photo-blog
 BUILD_DIR=/opt/exif-photo-blog-build
 
