@@ -35,12 +35,13 @@ import { getColorFieldsForPhotoForm } from './color/server';
 import exifr from 'exifr';
 import { getCompatibleExifValue } from '@/utility/exif';
 
-// Blur placeholders are inlined into every Next.js RSC navigation payload
-// (photo detail pages serialize ~27 Photo objects, each carrying blurData).
-// Keep them tiny: ~16px wide is enough for a blurred placeholder, and
-// withMetadata() must stay OFF — embedding EXIF inflated each placeholder
-// from ~0.4KB to ~27KB. See 2026-12-14 perf investigation.
-const IMAGE_WIDTH_BLUR = 16;
+// Blur placeholders are inlined into every Next.js RSC navigation payload.
+// 64px is the sweet spot: recognizable composition when upscaled to a 1000px
+// detail image (16px was just a color blob and made the fade-in look abrupt),
+// while each placeholder stays ~0.8KB. withMetadata() must stay OFF —
+// embedding EXIF inflated each placeholder from ~0.4KB to ~27KB.
+// See 2026-12-14 perf investigation.
+const IMAGE_WIDTH_BLUR = 64;
 const IMAGE_WIDTH_DEFAULT = 200;
 
 export const FETCH_TIMEOUT_MS = 20000;
@@ -199,10 +200,11 @@ const blurImage = async (image: ArrayBuffer) =>
     sharp => sharp
       .resize(IMAGE_WIDTH_BLUR)
       .modulate({ saturation: 1.15 })
-      .blur(1),
-    // Low quality is fine for an image that is blurred and immediately
-    // replaced by the real photo. Crucially, strip EXIF (was ~20KB/image).
-    35,
+      .blur(2),
+    // Quality 60 keeps the composition readable at large display sizes;
+    // still tiny because EXIF is stripped (was ~20KB/image) and 64px JPEG
+    // compresses well. See 2026-12-14 perf investigation.
+    60,
     false,
   );
 
