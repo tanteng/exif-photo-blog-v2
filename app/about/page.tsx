@@ -45,7 +45,7 @@ export default async function AboutPage() {
 
   const descriptionHtml = description
     ? <div
-      className="text-medium [&>*>a]:underline"
+      className="text-medium [&_a]:underline [&_a]:underline-offset-2"
       dangerouslySetInnerHTML={{
         __html: safelyParseFormattedHtml(description),
       }}
