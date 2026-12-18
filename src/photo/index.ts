@@ -16,7 +16,6 @@ import {
 } from '@/utility/exif-format';
 import { capitalize, parameterize } from '@/utility/string';
 import camelcaseKeys from 'camelcase-keys';
-import { isBefore } from 'date-fns';
 import type { Metadata } from 'next';
 import { FujifilmRecipe } from '@/platforms/fujifilm/recipe';
 import { PhotoUpdateStatus, generatePhotoUpdateStatus } from './update';
@@ -386,6 +385,3 @@ export const downloadFileNameForPhoto = (photo: Photo) =>
   photo.title
     ? `${parameterize(photo.title)}.${photo.extension}`
     : photo.url.split('/').pop() || 'download';
-
-export const doesPhotoNeedBlurCompatibility = (photo: Photo) =>
-  isBefore(photo.updatedAt, new Date('2024-05-07'));

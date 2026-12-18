@@ -408,7 +408,6 @@ export default function PhotoForm({
         className,
       )}
       blurDataURL={formData.blurData}
-      blurCompatibilityLevel="none"
       width={thumbnailDimensions.width}
       height={thumbnailDimensions.height}
       priority

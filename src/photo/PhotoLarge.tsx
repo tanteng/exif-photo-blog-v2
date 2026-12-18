@@ -3,7 +3,6 @@
 import {
   Photo,
   altTextForPhoto,
-  doesPhotoNeedBlurCompatibility,
   shouldShowCameraDataForPhoto,
   shouldShowExifDataForPhoto,
   shouldShowFilmDataForPhoto,
@@ -228,7 +227,6 @@ export default function PhotoLarge({
           src={photo.url}
           aspectRatio={photo.aspectRatio}
           blurDataURL={photo.blurData}
-          blurCompatibilityMode={doesPhotoNeedBlurCompatibility(photo)}
           priority={priority}
         />
       </ZoomControls>

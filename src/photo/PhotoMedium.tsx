@@ -3,7 +3,6 @@
 import {
   Photo,
   altTextForPhoto,
-  doesPhotoNeedBlurCompatibility,
 } from '.';
 import { PhotoSetCategory } from '../category';
 import ImageMedium from '@/components/image/ImageMedium';
@@ -74,7 +73,6 @@ export default function PhotoMedium({
             src={photo.url}
             aspectRatio={photo.aspectRatio}
             blurDataURL={photo.blurData}
-            blurCompatibilityMode={doesPhotoNeedBlurCompatibility(photo)}
             className="flex object-cover w-full h-full"
             classNameImage="object-cover w-full h-full"
             alt={altTextForPhoto(photo)}

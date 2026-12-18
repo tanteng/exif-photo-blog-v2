@@ -2,7 +2,6 @@
 import FieldsetWithStatus from '@/components/FieldsetWithStatus';
 import {
   altTextForPhoto,
-  doesPhotoNeedBlurCompatibility,
   INFINITE_SCROLL_GRID_MULTIPLE,
   Photo,
 } from '..';
@@ -37,7 +36,6 @@ const renderPhoto = (photo: Photo) =>
     alt={altTextForPhoto(photo)}
     aspectRatio={photo.aspectRatio}
     blurDataURL={photo.blurData}
-    blurCompatibilityMode={doesPhotoNeedBlurCompatibility(photo)}
   />;
 
 export default function FieldsetPhotoChooser({

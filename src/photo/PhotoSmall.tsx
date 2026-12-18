@@ -1,7 +1,6 @@
 import {
   Photo,
   altTextForPhoto,
-  doesPhotoNeedBlurCompatibility,
 } from '.';
 import { PhotoSetCategory } from '../category';
 import ImageSmall from '@/components/image/ImageSmall';
@@ -47,7 +46,6 @@ export default function PhotoSmall({
         src={photo.url}
         aspectRatio={photo.aspectRatio}
         blurDataURL={photo.blurData}
-        blurCompatibilityMode={doesPhotoNeedBlurCompatibility(photo)}
         alt={altTextForPhoto(photo)}
       />
     </Link>

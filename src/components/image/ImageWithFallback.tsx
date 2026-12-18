@@ -1,23 +1,24 @@
 'use client';
 
-/* eslint-disable jsx-a11y/alt-text */
 import { BLUR_ENABLED } from '@/app/config';
 import { useAppState } from '@/app/AppState';
-import { clsx}  from 'clsx/lite';
+import { clsx } from 'clsx/lite';
 import Image, { ImageProps } from 'next/image';
 import { RefObject, useCallback, useEffect, useRef, useState } from 'react';
+
+// blurData 由 sharp 按固定宽度生成、高度取整，自身宽高比与原图最多相差约 1.6%，
+// 略微放大即可让占位图完整覆盖主图的绘制区域，否则 object-contain 下会露边
+const BLUR_COVER_SCALE = 'scale-[1.02]';
 
 export default function ImageWithFallback({
   ref: refProp,
   className,
   classNameImage = 'object-cover h-full',
   blurDataURL,
-  blurCompatibilityLevel = 'low',
   priority,
   ...props
 }: ImageProps & {
   ref?: RefObject<HTMLImageElement | null>
-  blurCompatibilityLevel?: 'none' | 'low' | 'high'
   classNameImage?: string
 }) {
   const ref = useRef<HTMLImageElement>(null);
@@ -42,16 +43,6 @@ export default function ImageWithFallback({
     }
   }, []);
 
-  const getBlurClass = () => {
-    switch (blurCompatibilityLevel) {
-      case 'high':
-      // Fix poorly blurred placeholder data generated on client
-        return 'blur-[4px] @xs:blue-md scale-[1.05]';
-      case 'low':
-        return 'blur-[2px] @xs:blue-md scale-[1.01]';
-    }
-  };
-
   return (
     <div
       className={clsx(
@@ -59,6 +50,8 @@ export default function ImageWithFallback({
         className,
       )}
     >
+      {/* alt 由调用方通过 props 传入，规则无法静态识别 */}
+      {/* eslint-disable-next-line jsx-a11y/alt-text */}
       <Image ref={refProp ?? ref} {...{
         ...props,
         priority,
@@ -68,7 +61,6 @@ export default function ImageWithFallback({
       }} />
       <div
         className={clsx(
-          '@container',
           'absolute inset-0 pointer-events-none',
           'overflow-hidden',
           fadeFallbackTransition &&
@@ -81,12 +73,13 @@ export default function ImageWithFallback({
       >
         {(BLUR_ENABLED && blurDataURL)
           ? <img {...{
-            ...props,
+            // 占位图仅用于加载过渡，对辅助技术隐藏，避免与主图重复朗读 alt
+            alt: '',
+            'aria-hidden': true,
             src: blurDataURL,
-            className: clsx(
-              getBlurClass(),
-              classNameImage,
-            ),
+            width: props.width,
+            height: props.height,
+            className: clsx(BLUR_COVER_SCALE, classNameImage),
           }} />
           :  <div className={clsx(
             'w-full h-full',

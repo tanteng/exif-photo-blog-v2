@@ -8,10 +8,6 @@ export const IMAGE_WIDTH_MEDIUM = 300;
 // Height determined by intrinsic photo aspect ratio
 export const IMAGE_WIDTH_LARGE = 1000;
 
-export type CustomImageProps = Omit<
-  ComponentProps<typeof ImageWithFallback>,
-  'blurCompatibilityLevel'
-> & {
+export type CustomImageProps = ComponentProps<typeof ImageWithFallback> & {
   aspectRatio: number
-  blurCompatibilityMode?: boolean
 }
