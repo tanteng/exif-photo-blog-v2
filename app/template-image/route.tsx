@@ -7,7 +7,7 @@ import TemplateImageResponse from
   '@/app/TemplateImageResponse';
 import { getIBMPlexMono } from '@/app/font';
 import { getImageResponseCacheControlHeaders } from '@/image-response/cache';
-import { ImageResponse } from 'next/og';
+import { ImageResponseWithContentLength } from '@/image-response/response';
 
 export async function GET() {
   const [
@@ -25,7 +25,7 @@ export async function GET() {
 
   const { width, height } = GRID_OG_DIMENSION;
 
-  return new ImageResponse(
+  return ImageResponseWithContentLength(
     <TemplateImageResponse {...{
       photos,
       width,
