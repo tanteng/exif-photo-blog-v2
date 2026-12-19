@@ -74,7 +74,7 @@ export default function PhotoMedium({
             aspectRatio={photo.aspectRatio}
             blurDataURL={photo.blurData}
             className="flex object-cover w-full h-full"
-            classNameImage="object-cover w-full h-full"
+            classNameImage="w-full h-full"
             alt={altTextForPhoto(photo)}
             priority={priority}
           />

@@ -221,8 +221,8 @@ export default function PhotoLarge({
       >
         <ImageLarge
           className={clsx(arePhotosMatted && 'h-full')}
-          classNameImage={clsx(arePhotosMatted &&
-            'object-contain w-full h-full')}
+          classNameImage={clsx(arePhotosMatted && 'w-full h-full')}
+          fit={arePhotosMatted ? 'contain' : 'cover'}
           alt={altTextForPhoto(photo)}
           src={photo.url}
           aspectRatio={photo.aspectRatio}

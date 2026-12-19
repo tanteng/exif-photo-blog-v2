@@ -6,20 +6,18 @@ import { clsx } from 'clsx/lite';
 import Image, { ImageProps } from 'next/image';
 import { RefObject, useCallback, useEffect, useRef, useState } from 'react';
 
-// blurData 由 sharp 按固定宽度生成、高度取整，自身宽高比与原图最多相差约 1.6%，
-// 略微放大即可让占位图完整覆盖主图的绘制区域，否则 object-contain 下会露边
-const BLUR_COVER_SCALE = 'scale-[1.02]';
-
 export default function ImageWithFallback({
   ref: refProp,
   className,
-  classNameImage = 'object-cover h-full',
+  classNameImage = 'h-full',
+  fit = 'cover',
   blurDataURL,
   priority,
   ...props
 }: ImageProps & {
   ref?: RefObject<HTMLImageElement | null>
   classNameImage?: string
+  fit?: 'cover' | 'contain'
 }) {
   const ref = useRef<HTMLImageElement>(null);
 
@@ -43,6 +41,31 @@ export default function ImageWithFallback({
     }
   }, []);
 
+  const isContain = fit === 'contain';
+  // 主图宽高比由 width/height 属性给出；blurData 自身宽高比因高度取整与原图
+  // 最多相差 1.6%，直接沿用 object-fit 会露边或溢出，所以占位图改为按主图
+  // 宽高比在容器内等比缩放（等价于主图的 contain 绘制区域），再拉伸填满该区域
+  const aspectRatio = Number(props.width) / Number(props.height);
+  const isSizedByAspectRatio = isContain && Number.isFinite(aspectRatio);
+
+  const placeholderClassName = isSizedByAspectRatio
+    ? 'absolute inset-0 m-auto'
+    : 'w-full h-full';
+
+  const placeholderImageClassName = clsx(
+    placeholderClassName,
+    isSizedByAspectRatio
+      ? 'object-fill'
+      : isContain ? 'object-contain' : 'object-cover',
+  );
+
+  const placeholderStyle = isSizedByAspectRatio
+    ? {
+      width: `min(100cqw, calc(100cqh * ${aspectRatio}))`,
+      height: `min(100cqh, calc(100cqw / ${aspectRatio}))`,
+    }
+    : undefined;
+
   return (
     <div
       className={clsx(
@@ -55,7 +78,10 @@ export default function ImageWithFallback({
       <Image ref={refProp ?? ref} {...{
         ...props,
         priority,
-        className: classNameImage,
+        className: clsx(
+          isContain ? 'object-contain' : 'object-cover',
+          classNameImage,
+        ),
         onLoad,
         onError,
       }} />
@@ -63,6 +89,8 @@ export default function ImageWithFallback({
         className={clsx(
           'absolute inset-0 pointer-events-none',
           'overflow-hidden',
+          // 占位图按容器查询单位计算尺寸，需要 overlay 作为尺寸容器
+          isSizedByAspectRatio && '[container-type:size]',
           fadeFallbackTransition &&
             'transition-opacity duration-300 ease-in',
           !(BLUR_ENABLED && blurDataURL) && 'bg-main',
@@ -77,14 +105,16 @@ export default function ImageWithFallback({
             alt: '',
             'aria-hidden': true,
             src: blurDataURL,
-            width: props.width,
-            height: props.height,
-            className: clsx(BLUR_COVER_SCALE, classNameImage),
+            className: placeholderImageClassName,
+            style: placeholderStyle,
           }} />
-          :  <div className={clsx(
-            'w-full h-full',
-            'bg-gray-100/50 dark:bg-gray-900/50',
-          )} />}
+          :  <div {...{
+            className: clsx(
+              placeholderClassName,
+              'bg-gray-100/50 dark:bg-gray-900/50',
+            ),
+            style: placeholderStyle,
+          }} />}
       </div>
     </div>
   );
