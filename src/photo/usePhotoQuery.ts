@@ -2,21 +2,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Photo } from '.';
 import { useDebounce } from 'use-debounce';
-import { getPhotosAction, searchPhotosPublicAction } from './actions';
+import { getPhotosAction } from './actions';
 
 const formatQuery = (query: string) =>
   query.trim().toLocaleLowerCase();
 
+// Admin-only photo search (used by the photo chooser in admin forms).
+// Public keyword search has been removed: it ran an unindexed ILIKE scan
+// over every photo row and was reachable without authentication.
 export default function usePhotoQuery({
   query,
   isEnabled = true,
   minimumQueryLength = 2,
-  isPrivate,
 }: {
   query: string
   isEnabled?: boolean
   minimumQueryLength?: number
-  isPrivate?: boolean
 }) {
   const [isLoading, setIsLoading] = useState(false);
 
@@ -41,9 +42,7 @@ export default function usePhotoQuery({
   useEffect(() => {
     if (queryDebounced.length >= minimumQueryLength && isEnabled) {
       setIsLoading(true);
-      (isPrivate
-        ? getPhotosAction({ query: queryDebounced })
-        : searchPhotosPublicAction(queryDebounced))
+      getPhotosAction({ query: queryDebounced })
         .then(setPhotos)
         .finally(() => setIsLoading(false));
     }
@@ -51,7 +50,6 @@ export default function usePhotoQuery({
     queryDebounced,
     minimumQueryLength,
     isEnabled,
-    isPrivate,
   ]);
 
   useEffect(() => {

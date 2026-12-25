@@ -38,7 +38,7 @@ import {
   revalidateRecipesKey,
   revalidateTagsKey,
 } from '@/cache';
-import { revalidatePhoto, getPhotosCached } from './cache';
+import { revalidatePhoto } from './cache';
 import {
   PATH_ADMIN_RECIPES,
   PATH_ADMIN_TAGS,
@@ -54,7 +54,7 @@ import {
   propagateRecipeTitleIfNecessary,
 } from './server';
 import { TAG_FAVS, Tags, isPhotoFav, isTagFavs } from '@/tag';
-import { convertPhotoToPhotoDbInsert, Photo, PhotoDbInsert } from '.';
+import { convertPhotoToPhotoDbInsert, PhotoDbInsert } from '.';
 import { runAuthenticatedAdminServerAction } from '@/auth/server';
 import { AiImageQuery, getAiImageQuery, getAiTextFieldsToGenerate } from './ai';
 import { streamOpenAiImageQuery } from '@/platforms/openai';
@@ -770,6 +770,11 @@ export const getPhotoAction = async (photoId: string) =>
 
 // Public/Private actions
 
+// Keyword search runs an unindexed ILIKE scan across every photo row, so it
+// must always require an admin session — regardless of `hidden`.
+const requiresAdminSession = (options: PhotoQueryOptions) =>
+  areOptionsSensitive(options) || Boolean(options.query);
+
 export const getPhotosAction = async (
   options: PhotoQueryOptions,
   warmOnly?: boolean,
@@ -777,30 +782,8 @@ export const getPhotosAction = async (
   if (warmOnly) {
     return [];
   } else {
-    return areOptionsSensitive(options)
+    return requiresAdminSession(options)
       ? runAuthenticatedAdminServerAction(() => getPhotos(options))
       : getPhotos(options);
   }
 };
-
-export const getPhotosCachedAction = async (
-  options: PhotoQueryOptions,
-  warmOnly?: boolean,
-) => {
-  if (warmOnly) {
-    return [];
-  } else {
-    return areOptionsSensitive(options)
-      ? runAuthenticatedAdminServerAction(() => getPhotosCached(options))
-      : getPhotosCached(options);
-  }
-};
-
-// Public actions
-
-export const searchPhotosPublicAction = async (query: string) =>
-  getPhotos({ query, limit: 10 })
-    .catch(e => {
-      console.error('Could not query photos', e);
-      return [] as Photo[];
-    });

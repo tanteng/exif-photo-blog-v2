@@ -30,7 +30,6 @@ import {
   pathForFilm,
   pathForFocalLength,
   pathForLens,
-  pathForPhoto,
   pathForRecipe,
   pathForTag,
   pathForYear,
@@ -38,17 +37,13 @@ import {
 } from '../app/path';
 import Modal from '../components/Modal';
 import { clsx } from 'clsx/lite';
-import Spinner from '../components/Spinner';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { BiDesktop, BiLockAlt, BiMoon, BiSun } from 'react-icons/bi';
-import { IoClose, IoInvertModeSharp } from 'react-icons/io5';
+import { IoInvertModeSharp } from 'react-icons/io5';
 import { useAppState } from '@/app/AppState';
 import { RiToolsFill } from 'react-icons/ri';
 import { signOutAction } from '@/auth/actions';
-import { getKeywordsForPhoto, titleForPhoto } from '@/photo';
-import PhotoDate from '@/photo/PhotoDate';
-import PhotoSmall from '@/photo/PhotoSmall';
 import {
   addPrivateToTags,
   formatTag,
@@ -76,18 +71,15 @@ import IconLens from '../components/icons/IconLens';
 import { formatLensText } from '@/lens';
 import IconTag from '../components/icons/IconTag';
 import IconCamera from '../components/icons/IconCamera';
-import IconPhoto from '../components/icons/IconPhoto';
 import IconRecipe from '../components/icons/IconRecipe';
 import IconFocalLength from '../components/icons/IconFocalLength';
 import IconFilm from '../components/icons/IconFilm';
 import IconLock from '../components/icons/IconLock';
 import IconYear from '../components/icons/IconYear';
-import useViewportHeight from '@/utility/useViewportHeight';
 import useMaskedScroll from '../components/useMaskedScroll';
 import { labelForFilm } from '@/film';
 import IconFavs from '@/components/icons/IconFavs';
 import { useAppText } from '@/i18n/state/client';
-import LoaderButton from '@/components/primitives/LoaderButton';
 import IconRecents from '@/components/icons/IconRecents';
 import { CgClose, CgFileDocument } from 'react-icons/cg';
 import { FaRegUserCircle } from 'react-icons/fa';
@@ -97,12 +89,11 @@ import { getSortStateFromPath } from '@/photo/sort/path';
 import IconSort from '@/components/icons/IconSort';
 import { useSelectPhotosState } from '@/admin/select/SelectPhotosState';
 import IconAlbum from '@/components/icons/IconAlbum';
-import usePhotoQuery from '@/photo/usePhotoQuery';
 import { clearCacheAction } from '@/photo/actions';
 import { toastSuccess } from '@/toast';
 
 const DIALOG_TITLE = 'Global Command-K Menu';
-const DIALOG_DESCRIPTION = 'For searching photos, views, and settings';
+const DIALOG_DESCRIPTION = 'For navigating photos, views, and settings';
 
 const LISTENER_KEYDOWN = 'keydown';
 
@@ -215,16 +206,7 @@ export default function CommandKClient({
     [pathname, appText],
   );
 
-  const isOpenRef = useRef(isOpen);
-
-  const refInput = useRef<HTMLInputElement>(null);
-  const mobileViewportHeight = useViewportHeight();
-  const maxHeight = useMemo(() => {
-    const positionY = refInput.current?.getBoundingClientRect().y;
-    return mobileViewportHeight && positionY
-      ? `min(${mobileViewportHeight - positionY - 32}px, ${MAX_HEIGHT})`
-      : MAX_HEIGHT;
-  }, [mobileViewportHeight]);
+  const refRoot = useRef<HTMLDivElement>(null);
 
   const refScroll = useRef<HTMLDivElement>(null);
   const { styleMask, updateMask } = useMaskedScroll({
@@ -232,42 +214,41 @@ export default function CommandKClient({
     updateMaskOnEvents: false,
     hideScrollbar: false,
   });
-  
+
   // Manage action/path waiting state
   const [keyWaiting, setKeyWaiting] = useState<string>();
   const [isPending, startTransition] = useTransition();
   const [isWaitingForAction, setIsWaitingForAction] = useState(false);
   const isWaiting = isPending || isWaitingForAction;
+  // Only meaningful while something is actually in flight
+  const keyWaitingActive = isWaiting ? keyWaiting : undefined;
   const shouldCloseAfterWaiting = useRef(false);
   useEffect(() => {
-    if (!isWaiting) {
-      setKeyWaiting(undefined);
-      if (shouldCloseAfterWaiting.current) {
-        setIsOpen?.(false);
-        shouldCloseAfterWaiting.current = false;
-      }
+    if (!isWaiting && shouldCloseAfterWaiting.current) {
+      shouldCloseAfterWaiting.current = false;
+      setIsOpen?.(false);
     }
   }, [isWaiting, setIsOpen]);
-
-  const [query, setQuery] = useState('');
-  const {
-    queryFormatted,
-    photos,
-    isLoading,
-    reset,
-  } = usePhotoQuery({ query, isEnabled: !isPending });
 
   const { setTheme } = useTheme();
 
   const router = useRouter();
 
   useEffect(() => {
-    isOpenRef.current = isOpen;
     if (isOpen) {
       const timeout = setTimeout(updateMask, 100);
       return () => clearTimeout(timeout);
     }
   }, [isOpen, updateMask]);
+
+  // There is no input to autofocus, so focus the command root to keep
+  // arrow-key navigation working when the menu opens.
+  useEffect(() => {
+    if (isOpen) {
+      const timeout = setTimeout(() => refRoot.current?.focus(), 0);
+      return () => clearTimeout(timeout);
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -280,33 +261,6 @@ export default function CommandKClient({
     return () => document.removeEventListener(LISTENER_KEYDOWN, down);
   }, [setIsOpen]);
 
-  const queriedSections = useMemo<CommandKSection[]>(() => {
-    if (isOpenRef.current && photos.length > 0) {
-      return [{
-        heading: 'Photos',
-        accessory: <IconPhoto size={14} />,
-        items: photos.map(photo => ({
-          label: titleForPhoto(photo),
-          keywords: getKeywordsForPhoto(photo),
-          annotation: <PhotoDate {...{ photo, timezone: undefined }} />,
-          accessory: <PhotoSmall photo={photo} />,
-          path: pathForPhoto({ photo }),
-        })),
-      }];
-    } else {
-      return [];
-    }
-  },    
-  [photos],
-  );
-
-  useEffect(() => {
-    if (!isOpen) {
-      setQuery('');
-      reset();
-    }
-  }, [isOpen, reset]);
-
   const recent = recents[0];
   const recentsStatus = useMemo(() => {
     if (!recent) { return undefined; }
@@ -317,19 +271,14 @@ export default function CommandKClient({
     return count ? { count, subhead } : undefined;
   }, [recent, appText]);
 
-  // Years only accessible by search
-  const years = useMemo(() =>
-    _years.filter(({ year }) => queryFormatted && year.includes(queryFormatted))
-  , [_years, queryFormatted]);
-
   const tags = useMemo(() => {
     const tagsIncludingPrivate = photosCountHidden > 0
       ? addPrivateToTags(_tags, photosCountHidden)
       : _tags;
     return HIDE_TAGS_WITH_ONE_PHOTO
-      ? limitTagsByCount(tagsIncludingPrivate, 2, queryFormatted)
+      ? limitTagsByCount(tagsIncludingPrivate, 2)
       : tagsIncludingPrivate;
-  }, [_tags, photosCountHidden, queryFormatted]);
+  }, [_tags, photosCountHidden]);
 
   const categorySections: CommandKSection[] = useMemo(() =>
     CATEGORY_VISIBILITY
@@ -348,7 +297,7 @@ export default function CommandKClient({
           case 'years': return {
             heading: appText.category.yearPlural,
             accessory: <IconYear size={14} />,
-            items: years.map(({ year, count }) => ({
+            items: _years.map(({ year, count }) => ({
               label: year,
               annotation: formatCount(count),
               annotationAria: formatCountDescriptive(count),
@@ -452,7 +401,7 @@ export default function CommandKClient({
   , [
     appText,
     recentsStatus,
-    years,
+    _years,
     cameras,
     lenses,
     albums,
@@ -710,15 +659,11 @@ export default function CommandKClient({
 
   return (
     <Command.Dialog
+      ref={refRoot}
       open={isOpen}
       onOpenChange={setIsOpen}
-      filter={(value, search, keywords) => {
-        const searchFormatted = search.trim().toLocaleLowerCase();
-        return (
-          value.toLocaleLowerCase().includes(searchFormatted) ||
-          keywords?.some(keyword => keyword.includes(searchFormatted))
-        ) ? 1 : 0 ;
-      }}
+      // No keyword input: every item is always shown, never filtered
+      shouldFilter={false}
       loop
     >
       <Modal
@@ -732,80 +677,14 @@ export default function CommandKClient({
           <DialogTitle>{DIALOG_TITLE}</DialogTitle>
           <DialogDescription>{DIALOG_DESCRIPTION}</DialogDescription>
         </VisuallyHidden.Root>
-        <div className={clsx(
-          'flex items-center justify-center gap-2',
-          'py-1 px-4.5',
-          'rounded-none bg-transparent',
-          'border-b border-b-gray-400/25 dark:border-b-gray-800',
-        )}>
-          <Command.Input
-            ref={refInput}
-            value={query}
-            onValueChange={value => {
-              setQuery(value);
-              updateMask();
-            }}
-            className={clsx(
-              'grow p-0',
-              'focus:ring-0',
-              'border-transparent focus:border-transparent',
-              'bg-transparent rounded-none',
-              'placeholder:text-gray-400/80',
-              'dark:placeholder:text-gray-700',
-              'focus:outline-hidden',
-              isPending && 'opacity-20',
-            )}
-            placeholder={appText.cmdk.placeholder}
-            disabled={isPending}
-          />
-          {isLoading && !isPending
-            ? <span className="translate-y-[2px]">
-              <Spinner size={16} className="-mr-1" />
-            </span>
-            : <span>
-              <LoaderButton
-                className={clsx(
-                  'h-auto! py-1 mr-[-9px]',
-                  'px-1',
-                  'text-[12px]',
-                  'text-gray-400/90 dark:text-gray-700',
-                )}
-                onClick={() => {
-                  if (query) {
-                    setQuery('');
-                    updateMask();
-                  } else {
-                    setIsOpen?.(false);
-                  }
-                }}
-              >
-                {query
-                  ? <IoClose size={17} className="text-dim" />
-                  : <>
-                    <span className="sm:hidden">
-                      <IoClose size={17} className="text-dim" />
-                    </span>
-                    <span className="max-sm:hidden mx-0.5">
-                      ESC
-                    </span>
-                  </>}
-              </LoaderButton>
-            </span>}
-        </div>
         <Command.List
           ref={refScroll}
           onScroll={updateMask}
           className="overflow-y-auto"
-          style={{ ...styleMask, maxHeight }}
+          style={{ ...styleMask, maxHeight: MAX_HEIGHT }}
         >
           <div className="flex flex-col pt-2 pb-3 px-3 gap-2">
-            <Command.Empty className="mt-1 px-2 text-dim text-[0.9rem] pb-0.5">
-              {isLoading
-                ? appText.cmdk.searching
-                : appText.cmdk.noResults}
-            </Command.Empty>
-            {queriedSections
-              .concat(categorySections)
+            {categorySections
               .concat(sortSection)
               .concat(sectionPages)
               .concat(isUserSignedIn ? adminSection : [])
@@ -873,12 +752,12 @@ export default function CommandKClient({
                       accessory={accessory}
                       annotation={annotation}
                       annotationAria={annotationAria}
-                      loading={key === keyWaiting}
-                      disabled={isPending && key !== keyWaiting}
+                      loading={key === keyWaitingActive}
+                      disabled={isPending && key !== keyWaitingActive}
                     />;
                   })}
                 </Command.Group>)}
-            {footer && !queryFormatted &&
+            {footer &&
               <div className={clsx(
                 'text-center text-base text-dim pt-1',
                 'pb-2',

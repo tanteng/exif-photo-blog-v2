@@ -67,7 +67,7 @@ export default function FieldsetPhotoChooser({
     isLoading: isLoadingPhotoQuery,
     reset: resetPhotoQuery,
     resultsNotFound,
-  } = usePhotoQuery({ query, isPrivate: true });
+  } = usePhotoQuery({ query });
 
   const reset = useCallback((resetMenu?: boolean) => {
     resetPhotoQuery();
