@@ -100,16 +100,36 @@ export default function PhotoHeader({
           {titleForPhoto(selectedPhoto, true)}
         </PhotoLink>);
 
+  // Photo set pages have a photo grid directly beneath this header, so mirror
+  // PhotoGrid's column counts to keep track widths aligned with the tiles.
+  // Photo detail pages have no grid below them and keep their own 4-column
+  // layout, whose col-spans are tuned for it (title spans 3, nav 1).
+  const isPhotoSet = headerType === 'photo-set';
+
+  const gridColsClassName = isPhotoSet
+    ? isGridHighDensity
+      ? 'grid-cols-3 xs:grid-cols-4 lg:grid-cols-6'
+      : 'grid-cols-3 sm:grid-cols-4 md:grid-cols-3 lg:grid-cols-4'
+    : isGridHighDensity
+      ? 'grid-cols-4 lg:grid-cols-6'
+      : 'grid-cols-4 md:grid-cols-3 lg:grid-cols-4';
+
+  // Full-width span for the rich content block, matching gridColsClassName.
+  const fullSpanClassName = isPhotoSet
+    ? isGridHighDensity
+      ? 'col-span-3 xs:col-span-4 lg:col-span-4'
+      : 'col-span-3 sm:col-span-4 md:col-span-3 lg:col-span-3'
+    : isGridHighDensity
+      ? 'col-span-4 lg:col-span-4'
+      : 'col-span-4 lg:col-span-3';
+
   const renderBlock = (content: ReactNode) =>
     <DivDebugBaselineGrid
       className={clsx(
         'grid',
         GRID_GAP_CLASSNAME,
         'items-start',
-        'grid-cols-4',
-        isGridHighDensity
-          ? 'lg:grid-cols-6'
-          : 'md:grid-cols-3 lg:grid-cols-4',
+        gridColsClassName,
       )}
     >
       {content}
@@ -123,6 +143,11 @@ export default function PhotoHeader({
           {/* Content A: Filter Set or Photo Title */}
           <div className={clsx(
             'inline-flex uppercase',
+            // photo-set spans per breakpoint, filling the track count exactly:
+            //   high: 3 cols (A2 B1, C hidden) → 4 cols xs (A2 B2, C hidden)
+            //         → 4 cols sm (A2 B1 C1) → 6 cols lg (A3 B2 C1)
+            //   low:  3 cols (A2 B1, C hidden) → 4 cols sm (A2 B1 C1)
+            //         → 3 cols md (A1 B1 C1) → 4 cols lg (A2 B1 C1)
             headerType === 'photo-set'
               ? isGridHighDensity
                 ? 'col-span-2 lg:col-span-3'
@@ -151,8 +176,8 @@ export default function PhotoHeader({
             'uppercase text-dim',
             headerType === 'photo-set'
               ? isGridHighDensity
-                ? 'col-span-2 sm:col-span-1 lg:col-span-2'
-                : 'col-span-2 sm:col-span-1'
+                ? 'col-span-1 xs:col-span-2 sm:col-span-1 lg:col-span-2'
+                : 'col-span-1 sm:col-span-1'
               : headerType === 'photo-detail-with-entity'
                 ? isGridHighDensity
                   ? 'col-span-1 lg:col-span-2'
@@ -204,10 +229,7 @@ export default function PhotoHeader({
         {richContent && renderBlock(
           <div className={clsx(
             // Use 2/3 or 3/4 grid on larger screens
-            'col-span-4',
-            isGridHighDensity
-              ? 'lg:col-span-4'
-              : 'lg:col-span-3',
+            fullSpanClassName,
             'mt-12',
           )}>
             {richContent}

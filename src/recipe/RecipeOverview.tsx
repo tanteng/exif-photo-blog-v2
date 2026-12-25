@@ -18,6 +18,7 @@ export default function RecipeOverview({
   return (
     <PhotoGridContainer {...{
       cacheKey: `recipe-${recipe}`,
+      prioritizeInitialPhotos: true,
       photos,
       count,
       recipe,

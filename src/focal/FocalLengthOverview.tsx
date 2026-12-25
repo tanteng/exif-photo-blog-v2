@@ -18,6 +18,7 @@ export default function FocalLengthOverview({
   return (
     <PhotoGridContainer {...{
       cacheKey: `focal-${focal}`,
+      prioritizeInitialPhotos: true,
       photos,
       count,
       focal,

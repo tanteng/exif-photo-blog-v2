@@ -20,6 +20,7 @@ export default function PhotoGridContainer({
   header,
   sidebar,
   className,
+  prioritizeInitialPhotos,
   ...categories
 }: {
   cacheKey: string
@@ -30,6 +31,7 @@ export default function PhotoGridContainer({
   header?: ReactNode
   sidebar?: ReactNode
   className?: string
+  prioritizeInitialPhotos?: boolean
 } & ComponentProps<typeof PhotoGrid>) {
   const [
     shouldAnimateDynamicItems,
@@ -54,6 +56,7 @@ export default function PhotoGridContainer({
           <PhotoGrid {...{
             photos,
             ...categories,
+            prioritizeInitialPhotos,
             animate: false,
             animateOnFirstLoadOnly,
             onAnimationComplete,
@@ -66,6 +69,11 @@ export default function PhotoGridContainer({
               sortWithPriority,
               excludeFromFeeds,
               ...categories,
+              // Never forward prioritizeInitialPhotos here: it would mark the
+              // first 18 tiles of *every* appended page as priority, flooding
+              // the browser with high-priority fetches that compete with the
+              // images actually in view.
+              prioritizeInitialPhotos: false,
               canStart: shouldAnimateDynamicItems,
               animateOnFirstLoadOnly,
             }} />}

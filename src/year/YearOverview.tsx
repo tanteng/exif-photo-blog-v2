@@ -18,6 +18,7 @@ export default function YearOverview({
   return (
     <PhotoGridContainer {...{
       cacheKey: `year-${year}`, 
+      prioritizeInitialPhotos: true,
       photos,
       count,
       year,

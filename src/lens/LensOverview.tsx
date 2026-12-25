@@ -19,6 +19,7 @@ export default function LensOverview({
   return (
     <PhotoGridContainer {...{
       cacheKey: `lens-${createLensKey(lens)}`,
+      prioritizeInitialPhotos: true,
       photos,
       count,
       lens,

@@ -18,6 +18,7 @@ export default function TagOverview({
   return (
     <PhotoGridContainer {...{
       cacheKey: `tag-${tag}`,
+      prioritizeInitialPhotos: true,
       photos,
       count,
       tag,

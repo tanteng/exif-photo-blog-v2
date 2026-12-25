@@ -19,6 +19,7 @@ export default function CameraOverview({
   return (
     <PhotoGridContainer {...{
       cacheKey: `camera-${createCameraKey(camera)}`,
+      prioritizeInitialPhotos: true,
       photos,
       count,
       camera,

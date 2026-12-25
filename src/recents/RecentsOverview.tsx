@@ -16,6 +16,7 @@ export default function RecentsOverview({
   return (
     <PhotoGridContainer {...{
       cacheKey: 'recents', 
+      prioritizeInitialPhotos: true,
       photos,
       count,
       recent: true,

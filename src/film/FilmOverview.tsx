@@ -18,6 +18,7 @@ export default function FilmOverview({
   return (
     <PhotoGridContainer {...{
       cacheKey: `film-${film}`, 
+      prioritizeInitialPhotos: true,
       photos,
       count,
       film,

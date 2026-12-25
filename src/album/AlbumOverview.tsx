@@ -21,6 +21,7 @@ export default function AlbumOverview({
   return (
     <PhotoGridContainer {...{
       cacheKey: `album-${album.slug}`,
+      prioritizeInitialPhotos: true,
       photos,
       count,
       album,
