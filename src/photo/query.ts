@@ -631,6 +631,43 @@ export const getAllPhotoIdsWithUpdatedAt = async () =>
         ({ id: id as string, updatedAt: updated_at as Date })))
   , 'getPhotoIdsAndUpdatedAt');
 
+// Feeds the build-time static search index (src/photo/search-index.ts).
+// `hidden IS NOT TRUE` is load-bearing: the index is a public, downloadable
+// file, so hidden photos must never appear in it. `blur_data` is deliberately
+// excluded — ~1KB per photo would triple the payload for no search value.
+export const getPhotoSearchIndex = () =>
+  safelyQuery(() => {
+    const toEntry = (row: {
+      id: string
+      title: string | null
+      caption: string | null
+      tags: string[] | null
+      taken_at_naive: string
+      aspect_ratio: number | null
+      url: string
+      extension: string
+    }) => ({
+      id: row.id,
+      t: row.title ?? '',
+      c: row.caption ?? '',
+      g: row.tags ?? [],
+      // Full "yyyy-MM-dd HH:mm:ss" — PhotoDate parses this with
+      // DATE_FORMAT_POSTGRES, so date-only would render as Invalid Date
+      d: row.taken_at_naive,
+      a: row.aspect_ratio ?? 1.5,
+      u: row.url,
+      e: row.extension,
+    });
+
+    return sql<Parameters<typeof toEntry>[0]>`
+      SELECT id, title, caption, tags, taken_at_naive, aspect_ratio, url,
+        extension
+      FROM photos
+      WHERE hidden IS NOT TRUE
+      ORDER BY taken_at DESC, id ASC
+    `.then(({ rows }) => rows.map(toEntry));
+  }, 'getPhotoSearchIndex');
+
 export const getPhoto = async (
   id: string,
   includeHidden?: boolean,

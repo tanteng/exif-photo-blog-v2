@@ -5,12 +5,14 @@ import {
   ReactNode,
   SetStateAction,
   Dispatch,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
   useTransition,
 } from 'react';
+import useSWR from 'swr';
 import {
   PATH_ABOUT,
   PATH_ADMIN_BASELINE,
@@ -30,6 +32,7 @@ import {
   pathForFilm,
   pathForFocalLength,
   pathForLens,
+  pathForPhoto,
   pathForRecipe,
   pathForTag,
   pathForYear,
@@ -37,13 +40,17 @@ import {
 } from '../app/path';
 import Modal from '../components/Modal';
 import { clsx } from 'clsx/lite';
+import Spinner from '../components/Spinner';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { BiDesktop, BiLockAlt, BiMoon, BiSun } from 'react-icons/bi';
-import { IoInvertModeSharp } from 'react-icons/io5';
+import { IoClose, IoInvertModeSharp } from 'react-icons/io5';
 import { useAppState } from '@/app/AppState';
 import { RiToolsFill } from 'react-icons/ri';
 import { signOutAction } from '@/auth/actions';
+import { titleForPhoto } from '@/photo';
+import PhotoDate from '@/photo/PhotoDate';
+import PhotoSmall from '@/photo/PhotoSmall';
 import {
   addPrivateToTags,
   formatTag,
@@ -71,15 +78,18 @@ import IconLens from '../components/icons/IconLens';
 import { formatLensText } from '@/lens';
 import IconTag from '../components/icons/IconTag';
 import IconCamera from '../components/icons/IconCamera';
+import IconPhoto from '../components/icons/IconPhoto';
 import IconRecipe from '../components/icons/IconRecipe';
 import IconFocalLength from '../components/icons/IconFocalLength';
 import IconFilm from '../components/icons/IconFilm';
 import IconLock from '../components/icons/IconLock';
 import IconYear from '../components/icons/IconYear';
+import useViewportHeight from '@/utility/useViewportHeight';
 import useMaskedScroll from '../components/useMaskedScroll';
 import { labelForFilm } from '@/film';
 import IconFavs from '@/components/icons/IconFavs';
 import { useAppText } from '@/i18n/state/client';
+import LoaderButton from '@/components/primitives/LoaderButton';
 import IconRecents from '@/components/icons/IconRecents';
 import { CgClose, CgFileDocument } from 'react-icons/cg';
 import { FaRegUserCircle } from 'react-icons/fa';
@@ -91,13 +101,26 @@ import { useSelectPhotosState } from '@/admin/select/SelectPhotosState';
 import IconAlbum from '@/components/icons/IconAlbum';
 import { clearCacheAction } from '@/photo/actions';
 import { toastSuccess } from '@/toast';
+import {
+  PhotoSearchIndexEntry,
+  photoFromSearchIndexEntry,
+  searchPhotoIndex,
+} from '@/photo/search-index';
 
 const DIALOG_TITLE = 'Global Command-K Menu';
-const DIALOG_DESCRIPTION = 'For navigating photos, views, and settings';
+const DIALOG_DESCRIPTION = 'For searching photos, views, and settings';
 
 const LISTENER_KEYDOWN = 'keydown';
 
 const MAX_HEIGHT = '20rem';
+
+const SEARCH_INDEX_URL = '/api/search-index';
+const SEARCH_MINIMUM_QUERY_LENGTH = 2;
+// Cap rendered photo results so a one-character-ish query can't flood the menu
+const SEARCH_RESULT_LIMIT = 50;
+
+const searchIndexFetcher = (url: string): Promise<PhotoSearchIndexEntry[]> =>
+  fetch(url).then(res => res.ok ? res.json() : []);
 
 type CommandKItem = {
   label: ReactNode
@@ -206,7 +229,19 @@ export default function CommandKClient({
     [pathname, appText],
   );
 
-  const refRoot = useRef<HTMLDivElement>(null);
+  // Measure via a callback ref instead of reading ref.current during render:
+  // reading a ref while rendering is a React Compiler violation, and it makes
+  // the react-hooks ESLint plugin bail out of analysing this component entirely
+  // (which silently hides other errors).
+  const [inputOffsetY, setInputOffsetY] = useState<number>();
+  const refInput = useCallback((input: HTMLInputElement | null) => {
+    if (input) { setInputOffsetY(input.getBoundingClientRect().y); }
+  }, []);
+
+  const mobileViewportHeight = useViewportHeight();
+  const maxHeight = mobileViewportHeight && inputOffsetY
+    ? `min(${mobileViewportHeight - inputOffsetY - 32}px, ${MAX_HEIGHT})`
+    : MAX_HEIGHT;
 
   const refScroll = useRef<HTMLDivElement>(null);
   const { styleMask, updateMask } = useMaskedScroll({
@@ -234,6 +269,59 @@ export default function CommandKClient({
 
   const router = useRouter();
 
+  // Keyword search runs entirely against a build-time index, so it costs no
+  // database queries. Fetched lazily: only once the menu has been opened.
+  const [query, setQuery] = useState('');
+  const {
+    data: searchIndex,
+    isLoading: isLoadingIndex,
+  } = useSWR(
+    isOpen ? SEARCH_INDEX_URL : null,
+    searchIndexFetcher,
+    {
+      revalidateOnFocus: false,
+      revalidateOnReconnect: false,
+      // The index only changes on deploy, so never refetch within a session
+      revalidateIfStale: false,
+    },
+  );
+
+  const queryFormatted = useMemo(() =>
+    query.trim().toLocaleLowerCase(), [query]);
+
+  const isQueryActive = queryFormatted.length >= SEARCH_MINIMUM_QUERY_LENGTH;
+
+  const photoResults = useMemo(() =>
+    isQueryActive && searchIndex
+      ? searchPhotoIndex(searchIndex, queryFormatted, SEARCH_RESULT_LIMIT)
+      : []
+  , [isQueryActive, searchIndex, queryFormatted]);
+
+  const isSearching = isQueryActive && isLoadingIndex;
+
+  const resultsNotFound =
+    isQueryActive && !isSearching && photoResults.length === 0;
+
+  const queriedSections = useMemo<CommandKSection[]>(() => [{
+    heading: appText.photo.photoPlural,
+    accessory: <IconPhoto size={14} />,
+    items: photoResults.map(entry => {
+      const photo = photoFromSearchIndexEntry(entry);
+      return {
+        label: titleForPhoto(photo),
+        // cmdk re-filters rendered items by `value` + keywords. Results are
+        // already filtered by the index, but they must survive this pass too,
+        // so expose the caption and tags as keywords.
+        keywords: [entry.c, ...entry.g]
+          .flatMap(text => text.split(' '))
+          .filter(Boolean),
+        annotation: <PhotoDate {...{ photo, timezone: undefined }} />,
+        accessory: <PhotoSmall photo={photo} />,
+        path: pathForPhoto({ photo }),
+      };
+    }),
+  }], [appText, photoResults]);
+
   useEffect(() => {
     if (isOpen) {
       const timeout = setTimeout(updateMask, 100);
@@ -241,25 +329,28 @@ export default function CommandKClient({
     }
   }, [isOpen, updateMask]);
 
-  // There is no input to autofocus, so focus the command root to keep
-  // arrow-key navigation working when the menu opens.
-  useEffect(() => {
-    if (isOpen) {
-      const timeout = setTimeout(() => refRoot.current?.focus(), 0);
-      return () => clearTimeout(timeout);
-    }
-  }, [isOpen]);
+  // Clear the query whenever the menu closes, so reopening starts fresh.
+  // Done in callbacks rather than an effect to avoid set-state-in-effect.
+  const closeMenu = useCallback(() => {
+    setQuery('');
+    setIsOpen?.(false);
+  }, [setIsOpen]);
+
+  const toggleMenu = useCallback(() => {
+    setQuery('');
+    setIsOpen?.((open) => !open);
+  }, [setIsOpen]);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
-        setIsOpen?.((open) => !open);
+        toggleMenu();
       }
     };
     document.addEventListener(LISTENER_KEYDOWN, down);
     return () => document.removeEventListener(LISTENER_KEYDOWN, down);
-  }, [setIsOpen]);
+  }, [toggleMenu]);
 
   const recent = recents[0];
   const recentsStatus = useMemo(() => {
@@ -271,14 +362,19 @@ export default function CommandKClient({
     return count ? { count, subhead } : undefined;
   }, [recent, appText]);
 
+  const years = useMemo(() =>
+    _years.filter(({ year }) =>
+      !queryFormatted || year.includes(queryFormatted))
+  , [_years, queryFormatted]);
+
   const tags = useMemo(() => {
     const tagsIncludingPrivate = photosCountHidden > 0
       ? addPrivateToTags(_tags, photosCountHidden)
       : _tags;
     return HIDE_TAGS_WITH_ONE_PHOTO
-      ? limitTagsByCount(tagsIncludingPrivate, 2)
+      ? limitTagsByCount(tagsIncludingPrivate, 2, queryFormatted)
       : tagsIncludingPrivate;
-  }, [_tags, photosCountHidden]);
+  }, [_tags, photosCountHidden, queryFormatted]);
 
   const categorySections: CommandKSection[] = useMemo(() =>
     CATEGORY_VISIBILITY
@@ -297,7 +393,7 @@ export default function CommandKClient({
           case 'years': return {
             heading: appText.category.yearPlural,
             accessory: <IconYear size={14} />,
-            items: _years.map(({ year, count }) => ({
+            items: years.map(({ year, count }) => ({
               label: year,
               annotation: formatCount(count),
               annotationAria: formatCountDescriptive(count),
@@ -401,7 +497,7 @@ export default function CommandKClient({
   , [
     appText,
     recentsStatus,
-    _years,
+    years,
     cameras,
     lenses,
     albums,
@@ -659,17 +755,27 @@ export default function CommandKClient({
 
   return (
     <Command.Dialog
-      ref={refRoot}
       open={isOpen}
       onOpenChange={setIsOpen}
-      // No keyword input: every item is always shown, never filtered
-      shouldFilter={false}
+      // Photo results arrive pre-filtered from the static index, but they still
+      // pass through here. Every field the index matches on (title, caption,
+      // tags) is also exposed as `value`/`keywords` below, so they survive.
+      // Keywords must be lowercased here: the index matches case-insensitively,
+      // so a Latin caption like "Fujifilm" would otherwise be dropped.
+      filter={(value, search, keywords) => {
+        const searchFormatted = search.trim().toLocaleLowerCase();
+        return (
+          value.toLocaleLowerCase().includes(searchFormatted) ||
+          keywords?.some(keyword =>
+            keyword.toLocaleLowerCase().includes(searchFormatted))
+        ) ? 1 : 0;
+      }}
       loop
     >
       <Modal
         anchor='top'
         className="rounded-[12px]!"
-        onClose={() => setIsOpen?.(false)}
+        onClose={closeMenu}
         noPadding
         fast
       >
@@ -677,14 +783,79 @@ export default function CommandKClient({
           <DialogTitle>{DIALOG_TITLE}</DialogTitle>
           <DialogDescription>{DIALOG_DESCRIPTION}</DialogDescription>
         </VisuallyHidden.Root>
+        <div className={clsx(
+          'flex items-center justify-center gap-2',
+          'py-1 px-4.5',
+          'rounded-none bg-transparent',
+          'border-b border-b-gray-400/25 dark:border-b-gray-800',
+        )}>
+          <Command.Input
+            ref={refInput}
+            value={query}
+            onValueChange={value => {
+              setQuery(value);
+              updateMask();
+            }}
+            className={clsx(
+              'grow p-0',
+              'focus:ring-0',
+              'border-transparent focus:border-transparent',
+              'bg-transparent rounded-none',
+              'placeholder:text-gray-400/80',
+              'dark:placeholder:text-gray-700',
+              'focus:outline-hidden',
+              isPending && 'opacity-20',
+            )}
+            placeholder={appText.cmdk.placeholder}
+            disabled={isPending}
+          />
+          {isSearching && !isPending
+            ? <span className="translate-y-[2px]">
+              <Spinner size={16} className="-mr-1" />
+            </span>
+            : <span>
+              <LoaderButton
+                className={clsx(
+                  'h-auto! py-1 mr-[-9px]',
+                  'px-1',
+                  'text-[12px]',
+                  'text-gray-400/90 dark:text-gray-700',
+                )}
+                onClick={() => {
+                  if (query) {
+                    setQuery('');
+                    updateMask();
+                  } else {
+                    closeMenu();
+                  }
+                }}
+              >
+                {query
+                  ? <IoClose size={17} className="text-dim" />
+                  : <>
+                    <span className="sm:hidden">
+                      <IoClose size={17} className="text-dim" />
+                    </span>
+                    <span className="max-sm:hidden mx-0.5">
+                      ESC
+                    </span>
+                  </>}
+              </LoaderButton>
+            </span>}
+        </div>
         <Command.List
           ref={refScroll}
           onScroll={updateMask}
           className="overflow-y-auto"
-          style={{ ...styleMask, maxHeight: MAX_HEIGHT }}
+          style={{ ...styleMask, maxHeight }}
         >
           <div className="flex flex-col pt-2 pb-3 px-3 gap-2">
-            {categorySections
+            {resultsNotFound &&
+              <div className="mt-1 px-2 text-dim text-[0.9rem] pb-0.5">
+                {appText.cmdk.noResults}
+              </div>}
+            {(isQueryActive ? queriedSections : [])
+              .concat(categorySections)
               .concat(sortSection)
               .concat(sectionPages)
               .concat(isUserSignedIn ? adminSection : [])
@@ -736,7 +907,7 @@ export default function CommandKClient({
                               setIsWaitingForAction(false);
                             });
                           } else {
-                            if (!path) { setIsOpen?.(false); }
+                            if (!path) { closeMenu(); }
                           }
                         }
                         if (path) {
@@ -745,7 +916,7 @@ export default function CommandKClient({
                             shouldCloseAfterWaiting.current = true;
                             startTransition(() => router.push(path));
                           } else {
-                            setIsOpen?.(false);
+                            closeMenu();
                           }
                         }
                       }}
@@ -757,7 +928,7 @@ export default function CommandKClient({
                     />;
                   })}
                 </Command.Group>)}
-            {footer &&
+            {footer && !queryFormatted &&
               <div className={clsx(
                 'text-center text-base text-dim pt-1',
                 'pb-2',
