@@ -65,7 +65,12 @@ export default function PhotoGrid({
           small
             ? 'grid-cols-3 xs:grid-cols-6'
             : isGridHighDensity
-              ? 'grid-cols-2 xs:grid-cols-4 lg:grid-cols-6'
+              // 3 cols below 392px (xs): phones at 320–390px would otherwise
+              // show only 2 columns, while 393px+ already gets 4 — a 3px
+              // difference in viewport doubling tile size. 3 tiles keeps
+              // every phone at >=3 columns without shrinking 360px tiles
+              // to the ~84px that a forced 4 columns would produce.
+              ? 'grid-cols-3 xs:grid-cols-4 lg:grid-cols-6'
               : 'grid-cols-2 sm:grid-cols-4 md:grid-cols-3 lg:grid-cols-4',
           'items-center',
         )}
