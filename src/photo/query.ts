@@ -645,7 +645,6 @@ export const getPhotoSearchIndex = () =>
       taken_at_naive: string
       aspect_ratio: number | null
       url: string
-      extension: string
     }) => ({
       id: row.id,
       t: row.title ?? '',
@@ -656,12 +655,10 @@ export const getPhotoSearchIndex = () =>
       d: row.taken_at_naive,
       a: row.aspect_ratio ?? 1.5,
       u: row.url,
-      e: row.extension,
     });
 
     return sql<Parameters<typeof toEntry>[0]>`
-      SELECT id, title, caption, tags, taken_at_naive, aspect_ratio, url,
-        extension
+      SELECT id, title, caption, tags, taken_at_naive, aspect_ratio, url
       FROM photos
       WHERE hidden IS NOT TRUE
       ORDER BY taken_at DESC, id ASC

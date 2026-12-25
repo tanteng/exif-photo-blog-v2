@@ -229,19 +229,14 @@ export default function CommandKClient({
     [pathname, appText],
   );
 
-  // Measure via a callback ref instead of reading ref.current during render:
-  // reading a ref while rendering is a React Compiler violation, and it makes
-  // the react-hooks ESLint plugin bail out of analysing this component entirely
-  // (which silently hides other errors).
-  const [inputOffsetY, setInputOffsetY] = useState<number>();
-  const refInput = useCallback((input: HTMLInputElement | null) => {
-    if (input) { setInputOffsetY(input.getBoundingClientRect().y); }
-  }, []);
-
+  const refInput = useRef<HTMLInputElement>(null);
   const mobileViewportHeight = useViewportHeight();
-  const maxHeight = mobileViewportHeight && inputOffsetY
-    ? `min(${mobileViewportHeight - inputOffsetY - 32}px, ${MAX_HEIGHT})`
-    : MAX_HEIGHT;
+  const maxHeight = useMemo(() => {
+    const positionY = refInput.current?.getBoundingClientRect().y;
+    return mobileViewportHeight && positionY
+      ? `min(${mobileViewportHeight - positionY - 32}px, ${MAX_HEIGHT})`
+      : MAX_HEIGHT;
+  }, [mobileViewportHeight]);
 
   const refScroll = useRef<HTMLDivElement>(null);
   const { styleMask, updateMask } = useMaskedScroll({
