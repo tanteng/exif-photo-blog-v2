@@ -5,33 +5,45 @@ import Link from 'next/link';
 import { PATH_ADMIN_TAGS } from '@/app/path';
 import FieldsetWithStatus from '@/components/FieldsetWithStatus';
 import { ReactNode, useMemo, useState } from 'react';
-import { renamePhotoTagGloballyAction } from '@/photo/actions';
 import { parameterize } from '@/utility/string';
 import { useAppState } from '@/app/AppState';
+import { updateTagAction } from '@/tag/actions';
+import {
+  HIDDEN_FROM_LISTS_DESCRIPTION,
+  VISIBLE_LABEL,
+} from '@/category/visibility';
 
 export default function AdminTagForm({
   tag,
+  isHidden,
+  isVisibilityEditable = true,
   children,
 }: {
   tag: string
+  isHidden?: boolean
+  isVisibilityEditable?: boolean
   children?: ReactNode
 }) {
   const { invalidateSwr } = useAppState();
 
   const [updatedTagRaw, setUpdatedTagRaw] = useState(tag);
 
+  const [isVisible, setIsVisible] = useState(!isHidden);
+
   const updatedTag = useMemo(() =>
     parameterize(updatedTagRaw)
   , [updatedTagRaw]);
 
-  const isFormValid = (
-    updatedTag &&
-    updatedTag !== tag
-  );
+  const isRenamed = Boolean(updatedTag) && updatedTag !== tag;
+
+  const isVisibilityModified = isVisible === Boolean(isHidden);
+
+  // Allow submitting when either the name or the visibility changed
+  const isFormValid = isRenamed || isVisibilityModified;
 
   return (
     <form
-      action={renamePhotoTagGloballyAction}
+      action={updateTagAction}
       className="space-y-8"
     >
       <FieldsetWithStatus
@@ -39,6 +51,16 @@ export default function AdminTagForm({
         value={updatedTagRaw}
         onChange={setUpdatedTagRaw}
       />
+      {isVisibilityEditable &&
+        <FieldsetWithStatus
+          id="visible"
+          type="checkbox"
+          label={VISIBLE_LABEL}
+          note={HIDDEN_FROM_LISTS_DESCRIPTION}
+          value={isVisible ? 'true' : 'false'}
+          onChange={value => setIsVisible(value === 'true')}
+          isModified={isVisibilityModified}
+        />}
       {/* Form data: tag to be replaced */}
       <input
         name="tag"

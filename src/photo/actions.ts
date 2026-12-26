@@ -4,7 +4,6 @@ import {
   insertPhoto,
   deletePhotoTagGlobally,
   updatePhoto,
-  renamePhotoTagGlobally,
   getPhoto,
   getPhotos,
   addTagsToPhotos,
@@ -36,12 +35,10 @@ import {
   revalidateAllKeysAndPaths,
   revalidatePhotosKey,
   revalidateRecipesKey,
-  revalidateTagsKey,
 } from '@/cache';
 import { revalidatePhoto } from './cache';
 import {
   PATH_ADMIN_RECIPES,
-  PATH_ADMIN_TAGS,
   PATH_ROOT,
   pathForPhoto,
   pathForTag,
@@ -406,19 +403,6 @@ export const deletePhotoTagGloballyAction = async (
     revalidateAllKeysAndPaths();
     if (currentPath === pathForTag(tag)) {
       redirect(PATH_ROOT);
-    }
-  });
-
-export const renamePhotoTagGloballyAction = async (formData: FormData) =>
-  runAuthenticatedAdminServerAction(async () => {
-    const tag = formData.get('tag') as string;
-    const updatedTag = formData.get('updatedTag') as string;
-
-    if (tag && updatedTag && tag !== updatedTag) {
-      await renamePhotoTagGlobally(tag, updatedTag);
-      revalidatePhotosKey();
-      revalidateTagsKey();
-      redirect(PATH_ADMIN_TAGS);
     }
   });
 

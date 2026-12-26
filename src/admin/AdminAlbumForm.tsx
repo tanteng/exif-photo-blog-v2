@@ -14,6 +14,10 @@ import clsx from 'clsx/lite';
 import PlaceInput from '@/place/PlaceInput';
 import { convertPlaceToAutocomplete, Place } from '@/place';
 import deepEqual from 'fast-deep-equal/es6/react';
+import {
+  HIDDEN_FROM_LISTS_DESCRIPTION,
+  VISIBLE_LABEL,
+} from '@/category/visibility';
 
 export default function AdminAlbumForm({
   album,
@@ -67,6 +71,20 @@ export default function AdminAlbumForm({
             readOnly={readOnly}
             className={clsx(key === 'description' && '[&_textarea]:h-36')}
           />))}
+      {/* Rendered outside ALBUM_FORM_META: that list maps `keyof Album` to a
+          string value, which a boolean would round-trip incorrectly */}
+      <FieldsetWithStatus
+        id="visible"
+        type="checkbox"
+        label={VISIBLE_LABEL}
+        note={HIDDEN_FROM_LISTS_DESCRIPTION}
+        value={albumForm.hidden ? 'false' : 'true'}
+        onChange={value => setAlbumForm(form => ({
+          ...form,
+          hidden: value !== 'true',
+        }))}
+        isModified={Boolean(albumForm.hidden) !== Boolean(album.hidden)}
+      />
       {hasLocationServices &&
         <PlaceInput {...{
           initialPlace,

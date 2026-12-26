@@ -25,6 +25,9 @@ export const convertFormDataToAlbum = (formData: FormData): Album => {
     subhead: formData.get('subhead') as string,
     description: formData.get('description') as string,
     ...locationString && { location: JSON.parse(locationString) },
+    // Unchecked checkboxes are not submitted at all, so treat any value
+    // other than an explicit 'true' as hidden
+    hidden: formData.get('visible') !== 'true',
   };
 };
 

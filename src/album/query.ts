@@ -12,6 +12,7 @@ export const createAlbumsTable = () =>
       subhead TEXT,
       description TEXT,
       location JSONB,
+      hidden BOOLEAN NOT NULL DEFAULT FALSE,
       updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
       created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     )
@@ -34,7 +35,8 @@ export const insertAlbum = (album: Omit<Album, 'id'>) =>
       slug,
       subhead,
       description,
-      location
+      location,
+      hidden
     ) VALUES (
       ${album.title},
       ${album.slug},
@@ -42,7 +44,8 @@ export const insertAlbum = (album: Omit<Album, 'id'>) =>
       ${album.description},
       ${album.location
         ? JSON.stringify(album.location)
-        : null}
+        : null},
+      ${album.hidden ?? false}
     )
     RETURNING id
   `.then(({ rows }) => rows[0]?.id as string)
@@ -58,6 +61,7 @@ export const updateAlbum = (album: Album) =>
       location=${album.location
         ? JSON.stringify(album.location)
         : null},
+      hidden=${album.hidden ?? false},
       updated_at=${(new Date()).toISOString()}
     WHERE id=${album.id}
   `, 'updateAlbum');

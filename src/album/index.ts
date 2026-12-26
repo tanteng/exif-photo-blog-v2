@@ -17,6 +17,8 @@ export interface Album {
   subhead?: string
   description?: string
   location?: Place
+  // Omitted from homepage category lists; the album page stays reachable
+  hidden?: boolean
 }
 
 type AlbumWithMeta = {

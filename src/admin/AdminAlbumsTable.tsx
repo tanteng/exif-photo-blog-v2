@@ -9,6 +9,7 @@ import { getAppText } from '@/i18n/state/server';
 import { Albums, deleteAlbumConfirmationText } from '@/album';
 import AdminAlbumBadge from './AdminAlbumBadge';
 import { deleteAlbumFormAction } from '@/album/actions';
+import AdminHiddenIcon from './AdminHiddenIcon';
 
 export default async function AdminAlbumsTable({
   albums,
@@ -22,7 +23,16 @@ export default async function AdminAlbumsTable({
       {albums.map(({ album, count }) =>
         <Fragment key={album.slug}>
           <div className="pr-2 col-span-2">
-            <AdminAlbumBadge {...{ album, count }} />
+            <div className={clsx(
+              'inline-flex items-center gap-1.5',
+              album.hidden && 'text-dim',
+            )}>
+              <AdminAlbumBadge {...{ album, count }} />
+              {album.hidden &&
+                <span className="inline-flex items-center">
+                  <AdminHiddenIcon />
+                </span>}
+            </div>
           </div>
           <div className={clsx(
             'flex flex-nowrap',

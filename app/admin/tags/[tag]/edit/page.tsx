@@ -5,6 +5,8 @@ import AdminTagForm from '@/admin/AdminTagForm';
 import { PATH_ADMIN, PATH_ADMIN_TAGS, pathForTag } from '@/app/path';
 import PhotoLightbox from '@/photo/PhotoLightbox';
 import AdminTagBadge from '@/admin/AdminTagBadge';
+import { isTagHidden } from '@/tag/hidden-query';
+import { isTagFavs, isTagPrivate } from '@/tag';
 
 const MAX_PHOTO_TO_SHOW = 6;
 
@@ -22,9 +24,11 @@ export default async function TagPageEdit({
   const [
     { count },
     photos,
+    hidden,
   ] = await Promise.all([
     getPhotosMetaCached({ tag, hidden: 'include' }),
     getPhotosCached({ tag, limit: MAX_PHOTO_TO_SHOW, hidden: 'include' }),
+    isTagHidden(tag),
   ]);
 
   if (count === 0) { redirect(PATH_ADMIN); }
@@ -35,7 +39,11 @@ export default async function TagPageEdit({
       backLabel="Tags"
       breadcrumb={<AdminTagBadge {...{ tag, count, hideBadge: true }} />}
     >
-      <AdminTagForm {...{ tag }}>
+      <AdminTagForm {...{
+        tag,
+        isHidden: hidden,
+        isVisibilityEditable: !isTagFavs(tag) && !isTagPrivate(tag),
+      }}>
         <PhotoLightbox
           {...{ count, photos, tag }}
           maxPhotosToShow={MAX_PHOTO_TO_SHOW}

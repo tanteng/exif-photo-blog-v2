@@ -9,6 +9,7 @@ import PhotoFullPage from '@/photo/PhotoFullPage';
 import PhotoGridPage from '@/photo/PhotoGridPage';
 import { getDataForCategoriesCached } from '@/category/cache';
 import { getPhotosMetaCached } from '@/photo/cache';
+import { getHiddenTagsCached } from '@/tag/hidden-cache';
 import { FEED_META_QUERY_OPTIONS, feedQueryOptions } from '@/feed';
 
 export const dynamic = 'force-static';
@@ -30,6 +31,7 @@ export default async function HomePage() {
     photosCount,
     photosCountWithExcludes,
     categories,
+    hiddenTags,
   ] = await Promise.all([
     getPhotosCached()
       .catch(() => []),
@@ -42,7 +44,16 @@ export default async function HomePage() {
     GRID_HOMEPAGE_ENABLED
       ? getDataForCategoriesCached()
       : NULL_CATEGORY_DATA,
+    getHiddenTagsCached().catch((): string[] => []),
   ]);
+
+  // Albums and tags marked hidden are dropped from the homepage sidebar
+  // only — their pages stay reachable by direct link
+  const visibleCategories = {
+    ...categories,
+    albums: categories.albums.filter(({ album }) => !album.hidden),
+    tags: categories.tags.filter(({ tag }) => !hiddenTags.includes(tag)),
+  };
 
   return (
     photos.length > 0
@@ -53,7 +64,7 @@ export default async function HomePage() {
             photosCount,
             photosCountWithExcludes,
             ...USER_DEFAULT_SORT_OPTIONS,
-            ...categories,
+            ...visibleCategories,
           }}
         />
         : <PhotoFullPage {...{

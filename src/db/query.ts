@@ -4,6 +4,7 @@ import sleep from '@/utility/sleep';
 import { ADMIN_SQL_DEBUG_ENABLED } from '@/app/config';
 import { createAlbumPhotoTable, createAlbumsTable } from '@/album/query';
 import { createAboutTable } from '@/about/query';
+import { createHiddenTagsTable } from '@/tag/hidden-query';
 
 // Safe wrapper intended for most queries with JIT migration/table creation
 // Catches up to 3 migrations in older installations
@@ -56,6 +57,7 @@ export const safelyQuery = async <T>(
       await createAlbumsTable();
       await createAlbumPhotoTable();
       await createAboutTable();
+      await createHiddenTagsTable();
       result = await callback();
     } else if (/relation "albums" does not exist/i.test(e.message)) {
       // Create albums tables if they don't exist
@@ -67,6 +69,11 @@ export const safelyQuery = async <T>(
       // Create about table if it doesn't exist
       console.log('Creating about table ...');
       await createAboutTable();
+      result = await callback();
+    } else if (/relation "hidden_tags" does not exist/i.test(e.message)) {
+      // Create hidden tags table if it doesn't exist
+      console.log('Creating hidden tags table ...');
+      await createHiddenTagsTable();
       result = await callback();
     } else if (/endpoint is in transition/i.test(e.message)) {
       console.log(

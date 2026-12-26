@@ -116,6 +116,14 @@ export const MIGRATIONS: Migration[] = [{
     ALTER TABLE photos
     ALTER COLUMN iso TYPE INTEGER
   `),
+}, {
+  label: '11: Albums: Hidden',
+  table: 'albums',
+  fields: ['hidden'],
+  run: () => sql`
+    ALTER TABLE albums
+    ADD COLUMN IF NOT EXISTS hidden BOOLEAN NOT NULL DEFAULT FALSE
+  `,
 }];
 
 export const migrationForError = (e: any) =>

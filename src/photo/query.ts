@@ -37,6 +37,7 @@ import { Recipes } from '@/recipe';
 import { Years } from '@/year';
 import { PhotoColorData } from '@/photo/color/client';
 import { safelyQuery } from '@/db/query';
+import { deleteHiddenTag, renameHiddenTag } from '@/tag/hidden-query';
 
 // Fields for list queries (excludes blur_data to reduce payload)
 const PHOTO_LIST_FIELDS = [
@@ -208,19 +209,23 @@ export const updatePhoto = (photo: PhotoDbInsert) =>
     WHERE id=${photo.id}
   `, 'updatePhoto');
 
+// Hidden-tag state is synced here rather than in each caller so that every
+// path (admin actions, upgradeTagToAlbum) keeps `hidden_tags` consistent.
 export const deletePhotoTagGlobally = (tag: string) =>
   safelyQuery(() => sql`
     UPDATE photos
     SET tags=ARRAY_REMOVE(tags, ${tag})
     WHERE ${tag}=ANY(tags)
-  `, 'deletePhotoTagGlobally');
+  `.then(() => deleteHiddenTag(tag))
+  , 'deletePhotoTagGlobally');
 
 export const renamePhotoTagGlobally = (tag: string, updatedTag: string) =>
   safelyQuery(() => sql`
     UPDATE photos
     SET tags=ARRAY_REPLACE(tags, ${tag}, ${updatedTag})
     WHERE ${tag}=ANY(tags)
-  `, 'renamePhotoTagGlobally');
+  `.then(() => renameHiddenTag(tag, updatedTag))
+  , 'renamePhotoTagGlobally');
 
 export const addTagsToPhotos = (tags: string[], photoIds: string[]) =>
   safelyQuery(() => query(`

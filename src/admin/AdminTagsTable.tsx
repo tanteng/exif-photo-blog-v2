@@ -8,21 +8,35 @@ import EditButton from '@/admin/EditButton';
 import { pathForAdminTagEdit } from '@/app/path';
 import { clsx } from 'clsx/lite';
 import AdminTagBadge from './AdminTagBadge';
+import AdminHiddenIcon from './AdminHiddenIcon';
 import { getAppText } from '@/i18n/state/server';
 
 export default async function AdminTagsTable({
   tags,
+  hiddenTags = [],
 }: {
   tags: Tags
+  hiddenTags?: string[]
 }) {
   const appText = await getAppText();
+
+  const isHidden = (tag: string) => hiddenTags.includes(tag);
 
   return (
     <AdminTable>
       {sortTags(tags).map(({ tag, count }) =>
         <Fragment key={tag}>
           <div className="pr-2 col-span-2">
-            <AdminTagBadge {...{ tag, count }} />
+            <div className={clsx(
+              'inline-flex items-center gap-1.5',
+              isHidden(tag) && 'text-dim',
+            )}>
+              <AdminTagBadge {...{ tag, count }} />
+              {isHidden(tag) &&
+                <span className="inline-flex items-center">
+                  <AdminHiddenIcon />
+                </span>}
+            </div>
           </div>
           <div className={clsx(
             'flex flex-nowrap',
