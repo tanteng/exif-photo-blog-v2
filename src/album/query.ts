@@ -79,8 +79,16 @@ export const deleteAlbum = (id: string) =>
 
 export const getAlbumsWithMeta = () =>
   safelyQuery(() => sql`
-    SELECT 
-      a.*,
+    SELECT
+      a.id,
+      a.title,
+      a.slug,
+      a.subhead,
+      a.description,
+      a.location,
+      a.hidden,
+      a.updated_at,
+      a.created_at,
       COALESCE(COUNT(ap.photo_id), 0) as count
     FROM albums a
     LEFT JOIN album_photo ap ON a.id = ap.album_id

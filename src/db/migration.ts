@@ -132,6 +132,10 @@ export const migrationForError = (e: any) =>
       // eslint-disable-next-line max-len
       new RegExp(`column "${field}" of relation "${table}" does not exist`, 'i').test(e.message) ||
       new RegExp(`column "${field}" does not exist`, 'i').test(e.message) ||
+      // Postgres reports qualified columns without quotes (`column a.hidden
+      // does not exist`), which the two patterns above don't match
+      // eslint-disable-next-line max-len
+      new RegExp(`column [a-z_]+\\.${field} does not exist`, 'i').test(e.message) ||
       // eslint-disable-next-line max-len
       field === 'iso' && new RegExp('out of range for type smallint', 'i').test(e.message)
     )),

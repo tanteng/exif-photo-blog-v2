@@ -3,7 +3,7 @@
 import { runAuthenticatedAdminServerAction } from '@/auth/server';
 import { redirect } from 'next/navigation';
 import { PATH_ADMIN_TAGS } from '@/app/path';
-import { revalidateTagsKey, revalidateAlbumsKey } from '@/cache';
+import { revalidateAllKeysAndPaths } from '@/cache';
 import { renamePhotoTagGlobally } from '@/photo/query';
 import { isTagFavs, isTagPrivate } from '@/tag';
 import { setTagHidden } from './hidden-query';
@@ -32,8 +32,11 @@ export const updateTagAction = async (formData: FormData) =>
 
     await setTagHidden(isRenamed ? updatedTag : tag, !visible);
 
-    revalidateTagsKey();
-    revalidateAlbumsKey();
+    // `revalidateTag` alone does nothing here: `unstable_cache` keyParts are
+    // cache keys, not tags, and the homepage is a fully static route. Only
+    // `revalidatePath` (via implicit tags) drops both, which is why the album
+    // action uses the same helper.
+    revalidateAllKeysAndPaths();
 
     redirect(PATH_ADMIN_TAGS);
   });
