@@ -124,6 +124,14 @@ export const MIGRATIONS: Migration[] = [{
     ALTER TABLE albums
     ADD COLUMN IF NOT EXISTS hidden BOOLEAN NOT NULL DEFAULT FALSE
   `,
+}, {
+  label: '12: Albums: Sort Order',
+  table: 'albums',
+  fields: ['sort_order'],
+  run: () => sql`
+    ALTER TABLE albums
+    ADD COLUMN IF NOT EXISTS sort_order INTEGER
+  `,
 }];
 
 export const migrationForError = (e: any) =>

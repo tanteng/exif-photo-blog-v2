@@ -7,7 +7,12 @@ import FieldsetWithStatus from '@/components/FieldsetWithStatus';
 import { ReactNode, useCallback, useMemo, useState } from 'react';
 import { useAppState } from '@/app/AppState';
 import { Album } from '@/album';
-import { ALBUM_FORM_META } from '@/album/form';
+import {
+  ALBUM_FORM_META,
+  ALBUM_SORT_ORDER_LABEL,
+  ALBUM_SORT_ORDER_NOTE,
+  parseAlbumSortOrder,
+} from '@/album/form';
 import { parameterize } from '@/utility/string';
 import { updateAlbumAction } from '@/album/actions';
 import clsx from 'clsx/lite';
@@ -31,6 +36,14 @@ export default function AdminAlbumForm({
   const { invalidateSwr } = useAppState();
 
   const [albumForm, setAlbumForm] = useState<Album>(album);
+
+  // Kept as raw text so intermediate input (`-`, `0`) isn't rewritten by
+  // parsing on every keystroke
+  const [sortOrderRaw, setSortOrderRaw] = useState(
+    album.sortOrder === null || album.sortOrder === undefined
+      ? ''
+      : `${album.sortOrder}`,
+  );
 
   const initialPlace = useMemo(() =>
     convertPlaceToAutocomplete(album.location),
@@ -84,6 +97,24 @@ export default function AdminAlbumForm({
           hidden: value !== 'true',
         }))}
         isModified={Boolean(albumForm.hidden) !== Boolean(album.hidden)}
+      />
+      {/* Also outside ALBUM_FORM_META: that mapping turns a falsy value into an
+          empty string, which would make `0` indistinguishable from unset */}
+      <FieldsetWithStatus
+        id="sortOrder"
+        label={ALBUM_SORT_ORDER_LABEL}
+        note={ALBUM_SORT_ORDER_NOTE}
+        value={sortOrderRaw}
+        onChange={value => {
+          setSortOrderRaw(value);
+          setAlbumForm(form => ({
+            ...form,
+            sortOrder: parseAlbumSortOrder(value),
+          }));
+        }}
+        isModified={
+          parseAlbumSortOrder(sortOrderRaw) !== (album.sortOrder ?? null)
+        }
       />
       {hasLocationServices &&
         <PlaceInput {...{

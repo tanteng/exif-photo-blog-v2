@@ -19,6 +19,9 @@ export interface Album {
   location?: Place
   // Omitted from homepage category lists; the album page stays reachable
   hidden?: boolean
+  // Position in album lists. Lower sorts first; null/undefined sorts last,
+  // falling back to newest-first so unset albums keep their previous order
+  sortOrder?: number | null
 }
 
 type AlbumWithMeta = {

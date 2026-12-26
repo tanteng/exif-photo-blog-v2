@@ -32,6 +32,14 @@ export default async function AdminAlbumsTable({
                 <span className="inline-flex items-center">
                   <AdminHiddenIcon />
                 </span>}
+              {album.sortOrder !== null && album.sortOrder !== undefined &&
+                <span className={clsx(
+                  'px-[5px] py-[3px] sm:ml-[3px]',
+                  'text-xs leading-none',
+                  'bg-medium text-main rounded-sm',
+                )}>
+                  {album.sortOrder}
+                </span>}
             </div>
           </div>
           <div className={clsx(

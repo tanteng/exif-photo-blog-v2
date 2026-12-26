@@ -16,6 +16,20 @@ export const ALBUM_FORM_META: {
   { key: 'description', type: 'textarea' },
 ];
 
+export const ALBUM_SORT_ORDER_LABEL = 'Sort Order';
+export const ALBUM_SORT_ORDER_NOTE =
+  'Lower appears first. Leave empty to sort last, newest first.';
+
+// Empty input means "unset" (null), which sorts after every numbered album.
+// `0` is a valid position, so the check is for an empty string rather than
+// truthiness. Matching digits explicitly keeps `Number()` quirks out:
+// `1e3` and `0x10` would otherwise be accepted as 1000 and 16.
+export const parseAlbumSortOrder = (value: string | null | undefined) => {
+  const trimmed = value?.trim() ?? '';
+  if (!/^-?\d+$/.test(trimmed)) { return null; }
+  return parseInt(trimmed, 10);
+};
+
 export const convertFormDataToAlbum = (formData: FormData): Album => {
   const locationString = formData.get('location') as string | undefined;
   return {
@@ -28,6 +42,9 @@ export const convertFormDataToAlbum = (formData: FormData): Album => {
     // Unchecked checkboxes are not submitted at all, so treat any value
     // other than an explicit 'true' as hidden
     hidden: formData.get('visible') !== 'true',
+    sortOrder: parseAlbumSortOrder(
+      formData.get('sortOrder') as string | null,
+    ),
   };
 };
 

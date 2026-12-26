@@ -13,6 +13,7 @@ export const createAlbumsTable = () =>
       description TEXT,
       location JSONB,
       hidden BOOLEAN NOT NULL DEFAULT FALSE,
+      sort_order INTEGER,
       updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
       created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     )
@@ -36,7 +37,8 @@ export const insertAlbum = (album: Omit<Album, 'id'>) =>
       subhead,
       description,
       location,
-      hidden
+      hidden,
+      sort_order
     ) VALUES (
       ${album.title},
       ${album.slug},
@@ -45,7 +47,8 @@ export const insertAlbum = (album: Omit<Album, 'id'>) =>
       ${album.location
         ? JSON.stringify(album.location)
         : null},
-      ${album.hidden ?? false}
+      ${album.hidden ?? false},
+      ${album.sortOrder ?? null}
     )
     RETURNING id
   `.then(({ rows }) => rows[0]?.id as string)
@@ -62,6 +65,7 @@ export const updateAlbum = (album: Album) =>
         ? JSON.stringify(album.location)
         : null},
       hidden=${album.hidden ?? false},
+      sort_order=${album.sortOrder ?? null},
       updated_at=${(new Date()).toISOString()}
     WHERE id=${album.id}
   `, 'updateAlbum');
@@ -87,13 +91,14 @@ export const getAlbumsWithMeta = () =>
       a.description,
       a.location,
       a.hidden,
+      a.sort_order,
       a.updated_at,
       a.created_at,
       COALESCE(COUNT(ap.photo_id), 0) as count
     FROM albums a
     LEFT JOIN album_photo ap ON a.id = ap.album_id
     GROUP BY a.id
-    ORDER BY a.created_at DESC
+    ORDER BY a.sort_order ASC NULLS LAST, a.created_at DESC, a.id ASC
   `.then(({ rows }): Albums => rows.map(({
       count,
       ...album
