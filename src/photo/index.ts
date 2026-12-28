@@ -23,8 +23,12 @@ import { AppTextState } from '@/i18n/state';
 import { PhotoColorData } from './color/client';
 
 // INFINITE SCROLL: FULL
+// Initial batch is 12 rather than 24: every photo in the batch is mounted
+// with its own framer-motion compositing layer at once (AnimateItems,
+// 0.15s stagger), which on iOS WebKit is enough memory pressure to get the
+// page process killed during first paint. Remaining photos load on scroll.
 export const INFINITE_SCROLL_FULL_INITIAL =
-  process.env.NODE_ENV === 'development' ? 2 : 24;
+  process.env.NODE_ENV === 'development' ? 2 : 12;
 export const INFINITE_SCROLL_FULL_MULTIPLE =
   process.env.NODE_ENV === 'development' ? 2 : 24;
 

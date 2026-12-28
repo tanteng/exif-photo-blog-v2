@@ -93,6 +93,11 @@ const nextConfig: NextConfig = {
     // Falls back to default /_next/image for non-COS images
     loader: 'custom',
     loaderFile: './src/platforms/image-loader.ts',
+    // Cap candidates at 2048w (drop the default 3840w). Large photos are
+    // rendered at IMAGE_WIDTH_LARGE = 1000 CSS px, so a 3840w candidate is
+    // never needed, and leaving it in lets a DPR-3 display download a 3840px
+    // image for a 1000px slot.
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048],
     imageSizes: [200],
     qualities: [75, IMAGE_QUALITY],
     remotePatterns,
