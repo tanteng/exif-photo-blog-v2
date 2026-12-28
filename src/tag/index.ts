@@ -17,6 +17,7 @@ import {
 } from '@/utility/string';
 import { CategoryQueryMeta, sortCategoryByCount } from '@/category';
 import { AppTextState } from '@/i18n/state';
+import { APP_LOCALE } from '@/app/config';
 
 // Reserved tags
 export const TAG_FAVS     = 'favs';
@@ -61,7 +62,14 @@ export const sortTagsArray = (
   tagToExclude?: string,
 ) => tags
   .filter(tag => tag !== tagToExclude)
-  .sort((a, b) => isTagFavs(a) ? -1 : a.localeCompare(b));
+  .sort((a, b) =>
+    isTagFavs(a)
+      ? -1
+      : isTagFavs(b)
+        ? 1
+        // Explicit locale: this runs during SSR and hydration;
+        // an implicit locale differs between Node and the browser
+        : a.localeCompare(b, APP_LOCALE));
 
 export const sortTags = (
   tags: Tags,
@@ -73,7 +81,7 @@ export const sortTags = (
       ? -1
       : isTagFavs(b)
         ? 1
-        : a.localeCompare(b));
+        : a.localeCompare(b, APP_LOCALE));
 
 export const sortTagsByCount = (
   tags: Tags,

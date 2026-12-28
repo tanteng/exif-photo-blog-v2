@@ -42,7 +42,7 @@ import Spinner from '@/components/Spinner';
 import usePreventNavigation from '@/utility/usePreventNavigation';
 import { useAppState } from '@/app/AppState';
 import UpdateBlurDataButton from '../UpdateBlurDataButton';
-import { BLUR_ENABLED, IS_PREVIEW } from '@/app/config';
+import { APP_LOCALE, BLUR_ENABLED, IS_PREVIEW } from '@/app/config';
 import ErrorNote from '@/components/ErrorNote';
 import { convertRecipesForForm, Recipes } from '@/recipe';
 import deepEqual from 'fast-deep-equal/es6/react';
@@ -123,11 +123,11 @@ export default function PhotoForm({
     useState(initialPhotoForm.film);
 
   const [albumTitles, setAlbumTitles] = useState(photoAlbumTitles
-    .sort((a, b) => a.localeCompare(b))
+    .sort((a, b) => a.localeCompare(b, APP_LOCALE))
     .join(','));
 
   const areAlbumTitlesModified = albumTitles !== photoAlbumTitles
-    .sort((a, b) => a.localeCompare(b))
+    .sort((a, b) => a.localeCompare(b, APP_LOCALE))
     .join(',');
 
   const { hash } = useHash();
