@@ -17,9 +17,16 @@ export default async function CommandK() {
 
   const appText = await getAppText();
 
+  // Albums marked hidden in the admin are omitted here too, matching the
+  // homepage sidebar. Their pages stay reachable by direct link.
+  const visibleCategories = {
+    ...categories,
+    albums: categories.albums.filter(({ album }) => !album.hidden),
+  };
+
   return (
     <CommandKClient
-      {...categories}
+      {...visibleCategories}
       footer={photoQuantityText(count, appText, false)}
     />
   );
