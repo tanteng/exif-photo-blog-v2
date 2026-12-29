@@ -205,6 +205,7 @@ export default function PhotoDetailPage({
       <AppGrid
         contentMain={<PhotoGrid
           photos={photosGrid ?? photos}
+          album={album}
           tag={tag}
           camera={camera}
           film={film}
