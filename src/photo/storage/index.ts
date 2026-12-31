@@ -133,8 +133,19 @@ export const getOptimizedPhotoUrlForSuffix = (
 const getTestOptimizedPhotoUrl = (url: string) =>
   getOptimizedPhotoUrlForSuffix(url, 'sm');
 
+// The check hits the public CDN URL, which intermittently resolves to edge
+// IPs unreachable from the server (10s connect timeout). Only used to decide
+// whether legacy storage needs opportunistic backfill, so fail open: a false
+// positive merely skips one backfill, while throwing would fail the whole
+// admin save (server action 500).
+const OPTIMIZED_FILE_CHECK_TIMEOUT_MS = 3000;
+
 export const doesPhotoUrlHaveOptimizedFiles = async (url: string) =>
-  fetch(getTestOptimizedPhotoUrl(url)).then(res => res.ok);
+  fetch(getTestOptimizedPhotoUrl(url), {
+    signal: AbortSignal.timeout(OPTIMIZED_FILE_CHECK_TIMEOUT_MS),
+  })
+    .then(res => res.ok)
+    .catch(() => true);
 
 export const getStorageUrlsForPhoto = async ({ url }: Photo) => {
   const getSortScoreForUrl = (url: string) => {
